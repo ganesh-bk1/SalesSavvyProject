@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
+@CrossOrigin(origins = "http://localhost:5174", allowCredentials = "true")
 @RequestMapping("/admin/user")
 public class AdminUserController {
     private final AdminUserService adminUserService;
@@ -17,7 +18,7 @@ public class AdminUserController {
         this.adminUserService = adminUserService;
     }
 
-    @PutMapping("/modify")
+    @GetMapping("/modify")
     public ResponseEntity<?> modifyUser(@RequestBody Map<String, Object> userRequest) {
     	 try {
              Integer userId = (Integer) userRequest.get("userId");
