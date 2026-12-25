@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 
 import com.example.demo.dto.LoginRequest;
 import com.example.demo.entity.User;
@@ -28,6 +31,23 @@ public class AuthController {
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
+    
+    @Value("${cookie.secure:false}")
+    private boolean cookieSecure;
+
+    @Value("${cookie.same-site:Lax}")
+    private String cookieSameSite;
+
+    private String authCookie(String value, long maxAgeSeconds) {
+        return ResponseCookie.from("authToken", value)
+                .httpOnly(true)
+                .secure(cookieSecure)
+                .sameSite(cookieSameSite)
+                .path("/")
+                .maxAge(maxAgeSeconds)
+                .build()
+                .toString();
+    }
 
     
     @PostMapping("/login")
@@ -35,19 +55,8 @@ public class AuthController {
         try {
             User user = authService.authenticate(loginRequest.getUsername(), loginRequest.getPassword());
             String token = authService.generateToken(user);
-
-            Cookie cookie = new Cookie("authToken", token);
-            cookie.setHttpOnly(true);
-            cookie.setSecure(false); // Set to true if using HTTPS
-            cookie.setPath("/");
-            cookie.setMaxAge(3600); // 1 hour
-            cookie.setDomain("localhost");
-            response.addCookie(cookie);
-           // Optional but useful
             
-            response.addHeader("Set-Cookie",
-                    String.format("authToken=%s; HttpOnly; Path=/; Max-Age=3600; SameSite=None", token));
-
+            response.addHeader(HttpHeaders.SET_COOKIE, authCookie(token, 3600));
             
             Map<String, Object> responseBody = new HashMap<>();
             responseBody.put("message", "Login successful");
@@ -69,11 +78,7 @@ public class AuthController {
         try {
         	User user=(User) request.getAttribute("authenticatedUser");
             authService.logout(user);
-            Cookie cookie = new Cookie("authToken", null);
-            cookie.setHttpOnly(true);
-            cookie.setMaxAge(0);
-            cookie.setPath("/");
-            response.addCookie(cookie);
+            response.addHeader(HttpHeaders.SET_COOKIE, authCookie("", 0));
             Map<String, String> responseBody = new HashMap<>();
             responseBody.put("message", "Logout successful");
             return ResponseEntity.ok(responseBody);
