@@ -2,10 +2,7 @@ package com.example.demo.controller;
 
 import com.example.demo.entity.User;
 import com.example.demo.service.CartService;
-
 import jakarta.servlet.http.HttpServletRequest;
-
-import com.example.demo.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,81 +18,49 @@ public class CartController {
     @Autowired
     private CartService cartService;
 
-    @Autowired
-    private UserRepository userRepository;
+    // The filter puts the logged-in user on every request
+    private User currentUser(HttpServletRequest request) {
+        return (User) request.getAttribute("authenticatedUser");
+    }
 
-    // Fetch userId from username coming from the filter and get cart item count
     @GetMapping("/items/count")
-    public ResponseEntity<Integer> getCartItemCount(@RequestParam String username) {
-        // Fetch user by username to get the userId
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with username: " + username));
-
-        // Call the service to get the total cart item count
-        int count = cartService.getCartItemCount(user.getUserId());
+    public ResponseEntity<Integer> getCartItemCount(HttpServletRequest request) {
+        int count = cartService.getCartItemCount(currentUser(request).getUserId());
         return ResponseEntity.ok(count);
     }
 
-    // Fetch all cart items for the user (based on username)
     @GetMapping("/items")
     public ResponseEntity<Map<String, Object>> getCartItems(HttpServletRequest request) {
-        // Fetch user by username to get the userId
-    	User user= (User) request.getAttribute("authenticatedUser");
-     //   User user = userRepository.findByUsername(un)
-       //         .orElseThrow(() -> new IllegalArgumentException("User not found with username: " + username));
-
-        // Call the service to get cart items for the user
-        Map<String, Object> cartItems = cartService.getCartItems(user.getUserId());
+        Map<String, Object> cartItems = cartService.getCartItems(currentUser(request).getUserId());
         return ResponseEntity.ok(cartItems);
     }
 
-    // Add an item to the cart
     @PostMapping("/add")
-    @CrossOrigin(origins = "http://localhost:5174", allowCredentials = "true")
-    public ResponseEntity<Void> addToCart(@RequestBody Map<String, Object> request) {
-        String username = (String) request.get("username");
-        int productId = (int) request.get("productId");
+    public ResponseEntity<Void> addToCart(@RequestBody Map<String, Object> body,
+                                          HttpServletRequest request) {
+        int productId = (int) body.get("productId");
+        int quantity = body.containsKey("quantity") ? (int) body.get("quantity") : 1;
 
-        // Handle quantity: Default to 1 if not provided
-        int quantity = request.containsKey("quantity") ? (int) request.get("quantity") : 1;
-
-        // Fetch the user using username
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with username: " + username));
-
-        // Add the product to the cart
-        cartService.addToCart(user.getUserId(), productId, quantity);
+        cartService.addToCart(currentUser(request).getUserId(), productId, quantity);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    // Update Cart Item Quantity
     @PutMapping("/update")
-    public ResponseEntity<Void> updateCartItemQuantity(@RequestBody Map<String, Object> request) {
-        String username = (String) request.get("username");
-        int productId = (int) request.get("productId");
-        int quantity = (int) request.get("quantity");
+    public ResponseEntity<Void> updateCartItemQuantity(@RequestBody Map<String, Object> body,
+                                                       HttpServletRequest request) {
+        int productId = (int) body.get("productId");
+        int quantity = (int) body.get("quantity");
 
-        // Fetch the user using username
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with username: " + username));
-
-        // Update the cart item quantity
-        cartService.updateCartItemQuantity(user.getUserId(), productId, quantity);
-        return ResponseEntity.status(HttpStatus.OK).build();
+        cartService.updateCartItemQuantity(currentUser(request).getUserId(), productId, quantity);
+        return ResponseEntity.ok().build();
     }
 
-    // Delete Cart Item
     @DeleteMapping("/delete")
-    public ResponseEntity<Void> deleteCartItem(@RequestBody Map<String, Object> request) {
-        String username = (String) request.get("username");
-        int productId = (int) request.get("productId");
+    public ResponseEntity<Void> deleteCartItem(@RequestBody Map<String, Object> body,
+                                               HttpServletRequest request) {
+        int productId = (int) body.get("productId");
 
-        // Fetch the user using username
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with username: " + username));
-
-        // Delete the cart item
-        cartService.deleteCartItem(user.getUserId(), productId);
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+        cartService.deleteCartItem(currentUser(request).getUserId(), productId);
+        return ResponseEntity.noContent().build();
     }
 }
