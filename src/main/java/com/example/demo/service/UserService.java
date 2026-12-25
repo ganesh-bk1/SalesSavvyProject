@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.example.demo.entity.Role;
 import com.example.demo.entity.User;
 import com.example.demo.repository.UserRepository;
 @Service
@@ -26,6 +27,8 @@ public class UserService {
         // Encode password before saving
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         // Save the user
+        user.setUserId(null);
+        user.setRole(Role.CUSTOMER);
         return userRepository.save(user);
     }
 }

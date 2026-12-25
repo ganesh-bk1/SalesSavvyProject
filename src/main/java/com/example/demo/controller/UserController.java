@@ -29,7 +29,9 @@ public class UserController {
     public ResponseEntity<?> registerUser(@RequestBody User user) {
         try {
             User registeredUser = userService.registerUser(user);
-            return ResponseEntity.ok(Map.of("message", "User registered successfully", "user", registeredUser));
+            return ResponseEntity.ok(Map.of(
+                    "message", "User registered successfully",
+                    "username", registeredUser.getUsername()));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
