@@ -39,20 +39,27 @@ public class PaymentService {
     }
 
     @Transactional
-    public String createOrder(int userId, BigDecimal totalAmount, List<OrderItem> cartItems) throws RazorpayException {
-        // Create Razorpay client
+    public String createOrder(int userId) throws RazorpayException {
+        // Calculate the total from the database, never from the browser
+        List<CartItem> cartItems = cartRepository.findCartItemsWithProductDetails(userId);
+        if (cartItems.isEmpty()) {
+            throw new IllegalStateException("Cart is empty");
+        }
+
+        BigDecimal totalAmount = cartItems.stream()
+                .map(item -> item.getProduct().getPrice()
+                        .multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
         RazorpayClient razorpayClient = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
 
-        // Prepare Razorpay order request
         var orderRequest = new JSONObject();
-        orderRequest.put("amount", totalAmount.multiply(BigDecimal.valueOf(100)).intValue()); // Amount in paise
+        orderRequest.put("amount", totalAmount.multiply(BigDecimal.valueOf(100)).intValue()); // paise
         orderRequest.put("currency", "INR");
         orderRequest.put("receipt", "txn_" + System.currentTimeMillis());
 
-        // Create Razorpay order
         com.razorpay.Order razorpayOrder = razorpayClient.orders.create(orderRequest);
 
-        // Save order details in the database
         Order order = new Order();
         order.setOrderId(razorpayOrder.get("id"));
         order.setUserId(userId);
@@ -81,6 +88,9 @@ public class PaymentService {
                 // Update order status to SUCCESS
                 Order order = orderRepository.findById(razorpayOrderId)
                     .orElseThrow(() -> new RuntimeException("Order not found"));
+                if (order.getUserId() != userId || order.getStatus() != OrderStatus.PENDING) {
+                    return false;
+                }
                 order.setStatus(OrderStatus.SUCCESS);
                 order.setUpdatedAt(LocalDateTime.now());
                 orderRepository.save(order);
