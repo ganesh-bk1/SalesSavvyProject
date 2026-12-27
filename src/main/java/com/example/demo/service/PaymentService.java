@@ -7,13 +7,16 @@ import com.example.demo.entity.OrderStatus;
 import com.example.demo.repository.CartRepository;
 import com.example.demo.repository.OrderItemRepository;
 import com.example.demo.repository.OrderRepository;
+import com.example.demo.repository.ProductRepository;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
+
 
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -31,11 +34,14 @@ public class PaymentService {
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final CartRepository cartRepository;
+    private final ProductRepository productRepository;
 
-    public PaymentService(OrderRepository orderRepository, OrderItemRepository orderItemRepository, CartRepository cartRepository) {
+    public PaymentService(OrderRepository orderRepository, OrderItemRepository orderItemRepository,
+                          CartRepository cartRepository, ProductRepository productRepository) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.cartRepository = cartRepository;
+        this.productRepository = productRepository;
     }
 
     @Transactional
@@ -44,6 +50,12 @@ public class PaymentService {
         List<CartItem> cartItems = cartRepository.findCartItemsWithProductDetails(userId);
         if (cartItems.isEmpty()) {
             throw new IllegalStateException("Cart is empty");
+        }
+        
+        for (CartItem item : cartItems) {
+            if (item.getQuantity() > item.getProduct().getStock()) {
+                throw new IllegalStateException("Not enough stock for " + item.getProduct().getName());
+            }
         }
 
         BigDecimal totalAmount = cartItems.stream()
@@ -107,6 +119,10 @@ public class PaymentService {
                     orderItem.setPricePerUnit(cartItem.getProduct().getPrice());
                     orderItem.setTotalPrice(cartItem.getProduct().getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
                     orderItemRepository.save(orderItem);
+                    if (productRepository.reduceStock(cartItem.getProduct().getProductId(), cartItem.getQuantity()) == 0) {
+                        // Already paid, so keep the order and flag it for a refund or restock
+                        System.err.println("Out of stock after payment, order " + razorpayOrderId);
+                    }
                 }
 
                 // Clear user's cart
