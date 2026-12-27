@@ -25,7 +25,6 @@ import java.util.List;
 @Service
 public class PaymentService {
 	
-    private static final BigDecimal SHIPPING_FEE = BigDecimal.valueOf(370);
 
     @Value("${razorpay.key_id}")
     private String razorpayKeyId;
@@ -64,6 +63,8 @@ public class PaymentService {
                 .map(item -> item.getProduct().getPrice()
                         .multiply(BigDecimal.valueOf(item.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        
+        totalAmount = totalAmount.add(ShippingPolicy.feeFor(totalAmount));   // add here
 
         RazorpayClient razorpayClient = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
 
