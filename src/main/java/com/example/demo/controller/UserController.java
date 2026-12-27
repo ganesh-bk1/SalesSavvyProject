@@ -26,12 +26,17 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@RequestBody User user) {
+    public ResponseEntity<?> registerUser(@jakarta.validation.Valid @RequestBody
+                                          com.example.demo.dto.RegisterRequest request) {
         try {
-            User registeredUser = userService.registerUser(user);
+            User user = new User();
+            user.setUsername(request.username());
+            user.setEmail(request.email());
+            user.setPassword(request.password());
+            User saved = userService.registerUser(user);
             return ResponseEntity.ok(Map.of(
                     "message", "User registered successfully",
-                    "username", registeredUser.getUsername()));
+                    "username", saved.getUsername()));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
