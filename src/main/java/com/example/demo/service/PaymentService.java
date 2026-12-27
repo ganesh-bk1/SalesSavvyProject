@@ -79,7 +79,19 @@ public class PaymentService {
         order.setStatus(OrderStatus.PENDING);
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
-        orderRepository.save(order);
+        order = orderRepository.save(order);
+
+        // Snapshot what is being paid for
+        for (CartItem cartItem : cartItems) {
+            BigDecimal price = cartItem.getProduct().getPrice();
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(order);
+            orderItem.setProductId(cartItem.getProduct().getProductId());
+            orderItem.setQuantity(cartItem.getQuantity());
+            orderItem.setPricePerUnit(price);
+            orderItem.setTotalPrice(price.multiply(BigDecimal.valueOf(cartItem.getQuantity())));
+            orderItemRepository.save(orderItem);
+        }
 
         return razorpayOrder.get("id");
     }
@@ -107,26 +119,13 @@ public class PaymentService {
                 order.setUpdatedAt(LocalDateTime.now());
                 orderRepository.save(order);
 
-                // Fetch cart items for the user
-                List<CartItem> cartItems = cartRepository.findCartItemsWithProductDetails(userId);
-
-                // Save order items
-                for (CartItem cartItem : cartItems) {
-                    OrderItem orderItem = new OrderItem();
-                    orderItem.setOrder(order);
-                    orderItem.setProductId(cartItem.getProduct().getProductId());
-                    orderItem.setQuantity(cartItem.getQuantity());
-                    orderItem.setPricePerUnit(cartItem.getProduct().getPrice());
-                    orderItem.setTotalPrice(cartItem.getProduct().getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity())));
-                    orderItemRepository.save(orderItem);
-                    if (productRepository.reduceStock(cartItem.getProduct().getProductId(), cartItem.getQuantity()) == 0) {
-                        // Already paid, so keep the order and flag it for a refund or restock
+                for (OrderItem item : orderItemRepository.findByOrderId(razorpayOrderId)) {
+                    if (productRepository.reduceStock(item.getProductId(), item.getQuantity()) == 0) {
                         System.err.println("Out of stock after payment, order " + razorpayOrderId);
                     }
+                    // Remove only what was bought
+                    cartRepository.deleteCartItem(userId, item.getProductId());
                 }
-
-                // Clear user's cart
-                cartRepository.deleteAllCartItemsByUserId(userId);
 
                 return true;
             } 
