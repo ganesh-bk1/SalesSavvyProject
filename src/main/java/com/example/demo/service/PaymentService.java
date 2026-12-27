@@ -24,6 +24,8 @@ import java.util.List;
 
 @Service
 public class PaymentService {
+	
+    private static final BigDecimal SHIPPING_FEE = BigDecimal.valueOf(370);
 
     @Value("${razorpay.key_id}")
     private String razorpayKeyId;

@@ -114,6 +114,11 @@ public class CartService {
 		Map<String, Object> cart = new HashMap<>();
 		cart.put("products", products);
 		cart.put("overall_total_price", overallTotalPrice);
+		
+		java.math.BigDecimal subtotal = cartItems.stream()
+		        .map(i -> i.getProduct().getPrice().multiply(java.math.BigDecimal.valueOf(i.getQuantity())))
+		        .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+		cart.put("shipping", ShippingPolicy.feeFor(subtotal));
 
 		// Add the cart details to the response
 		response.put("cart", cart);
