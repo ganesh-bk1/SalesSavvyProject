@@ -63,4 +63,9 @@ public class CartController {
         cartService.deleteCartItem(currentUser(request).getUserId(), productId);
         return ResponseEntity.noContent().build();
     }
+    
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<String> handleStockError(IllegalStateException e) {
+        return ResponseEntity.badRequest().body(e.getMessage());
+    }
 }

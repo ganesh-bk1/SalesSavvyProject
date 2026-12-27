@@ -43,6 +43,11 @@ public class CartService {
 
 		// Fetch cart item for this userId and productId
 		Optional<CartItem> existingItem = cartRepository.findByUserAndProduct(userId, productId);
+		
+		int newQuantity = quantity + existingItem.map(CartItem::getQuantity).orElse(0);
+		if (quantity < 1 || newQuantity > product.getStock()) {
+		    throw new IllegalStateException("Only " + product.getStock() + " in stock");
+		}
 
 		if (existingItem.isPresent()) {
 			CartItem cartItem = existingItem.get();
@@ -123,6 +128,10 @@ public class CartService {
 
 		Product product = productRepository.findById(productId)
 				.orElseThrow(() -> new IllegalArgumentException("Product not found"));
+		
+		if (quantity < 0 || quantity > product.getStock()) {
+		    throw new IllegalStateException("Only " + product.getStock() + " in stock");
+		}
 
 		// Fetch cart item for this userId and productId
 		Optional<CartItem> existingItem = cartRepository.findByUserAndProduct(userId, productId);
