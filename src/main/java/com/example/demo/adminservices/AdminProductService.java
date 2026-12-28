@@ -6,7 +6,9 @@ import com.example.demo.entity.ProductImage;
 import com.example.demo.repository.CategoryRepository;
 import com.example.demo.repository.ProductImageRepository;
 import com.example.demo.repository.ProductRepository;
+import com.example.demo.repository.CartRepository;
 import org.springframework.stereotype.Service;
+
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -19,10 +21,16 @@ public class AdminProductService {
     private final ProductImageRepository productImageRepository;
     private final CategoryRepository categoryRepository;
 
-    public AdminProductService(ProductRepository productRepository, ProductImageRepository productImageRepository, CategoryRepository categoryRepository) {
+    private final CartRepository cartRepository;
+
+    public AdminProductService(ProductRepository productRepository,
+                               ProductImageRepository productImageRepository,
+                               CategoryRepository categoryRepository,
+                               CartRepository cartRepository) {
         this.productRepository = productRepository;
         this.productImageRepository = productImageRepository;
         this.categoryRepository = categoryRepository;
+        this.cartRepository = cartRepository;
     }
 
     @org.springframework.transaction.annotation.Transactional
@@ -69,6 +77,7 @@ public class AdminProductService {
         return savedProduct;
     }
     
+    @org.springframework.transaction.annotation.Transactional
     public void deleteProduct(Integer productId) {
         // Check if the product exists
         if (!productRepository.existsById(productId)) {
@@ -76,6 +85,7 @@ public class AdminProductService {
         }
 
         // Delete associated product images
+        cartRepository.deleteByProductId(productId);
         productImageRepository.deleteByProductId(productId);
 
         // Delete the product
