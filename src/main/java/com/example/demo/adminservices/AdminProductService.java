@@ -25,7 +25,19 @@ public class AdminProductService {
         this.categoryRepository = categoryRepository;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Product addProductWithImage(String name, String description, Double price, Integer stock, Integer categoryId, String imageUrl) {
+    	
+    	if (name == null || name.isBlank()) {
+    	    throw new IllegalArgumentException("Product name is required");
+    	}
+    	if (price <= 0 || stock == null || stock < 0) {
+    	    throw new IllegalArgumentException("Enter a valid price and stock");
+    	}
+    	if (imageUrl == null || imageUrl.isBlank()) {
+    	    throw new IllegalArgumentException("Product image URL cannot be empty");
+    	}
+    	
         // Validate the category
         Optional<Category> category = categoryRepository.findById(categoryId);
         if (category.isEmpty()) {
