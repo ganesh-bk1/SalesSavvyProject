@@ -42,4 +42,9 @@ public interface CartRepository extends JpaRepository<CartItem, Integer> {
     @Transactional
     @Query("DELETE FROM CartItem c WHERE c.user.userId = :userId")
     void deleteAllCartItemsByUserId(int userId);
+    
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM CartItem c WHERE c.product.productId = :productId")
+    void deleteByProductId(int productId);
 }
