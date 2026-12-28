@@ -51,7 +51,8 @@ public class AdminBusinessService {
 			for (OrderItem item : orderItems) {
 				// Fetch category name based on productId
 				String categoryName = productRepository.findCategoryNameByProductId(item.getProductId());
-				categorySales.put(categoryName, categorySales.getOrDefault(categoryName, 0) + item.getQuantity());
+				categorySales.merge(java.util.Objects.toString(categoryName, "Deleted products"),
+				        item.getQuantity(), Integer::sum);
 			}
 		}
 
@@ -85,8 +86,8 @@ public class AdminBusinessService {
 			for (OrderItem item : orderItems) {
 				// Fetch category name based on productId
 				String categoryName = productRepository.findCategoryNameByProductId(item.getProductId());
-				categorySales.put(categoryName, categorySales.getOrDefault(categoryName, 0) + item.getQuantity());
-			}
+				categorySales.merge(java.util.Objects.toString(categoryName, "Deleted products"),
+				        item.getQuantity(), Integer::sum);			}
 		}
 
 		// Prepare the response
@@ -120,8 +121,8 @@ public class AdminBusinessService {
             for (OrderItem item : orderItems) {
                 // Fetch category name based on productId
                 String categoryName = productRepository.findCategoryNameByProductId(item.getProductId());
-                categorySales.put(categoryName, categorySales.getOrDefault(categoryName, 0) + item.getQuantity());
-            }
+                categorySales.merge(java.util.Objects.toString(categoryName, "Deleted products"),
+                        item.getQuantity(), Integer::sum);            }
         }
 
         // Prepare the response
@@ -143,8 +144,8 @@ public class AdminBusinessService {
 	        List<OrderItem> orderItems = orderItemRepository.findByOrderId(order.getOrderId());
 	        for (OrderItem item : orderItems) {
 	            String categoryName = productRepository.findCategoryNameByProductId(item.getProductId());
-	            categorySales.put(categoryName, categorySales.getOrDefault(categoryName, 0) + item.getQuantity());
-	        }
+	            categorySales.merge(java.util.Objects.toString(categoryName, "Deleted products"),
+	                    item.getQuantity(), Integer::sum);	        }
 	    }
 
 	    Map<String, Object> response = new HashMap<>();
